@@ -17,6 +17,25 @@ function optionKey(option: OptionResponse) {
   return `${option.eventCode}-${option.optionIndex ?? option.optionLabel}`;
 }
 
+// The small curved reply arrow shown before an ordinary option's label. It takes the button's text colour.
+function ReplyIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M20 17v-2a4 4 0 0 0-4-4H5" />
+      <path d="m9 15-4-4 4-4" />
+    </svg>
+  );
+}
+
 /** Renders one entry per line, in the order the backend sent them (display order), under the bot message.
  * An ordinary option is a full-width button, a little different in colour from the page; the tapped one gets a
  * highlighted border and the answer is sent right after (there is no separate submit). An option labelled
@@ -104,7 +123,10 @@ export function OptionButtons({
                 : "border-wa-option-border bg-wa-option hover:brightness-95 disabled:opacity-50"
             }`}
           >
-            {option.optionLabel}
+            <span className="inline-flex items-center justify-center gap-1.5">
+              <ReplyIcon className="h-4 w-4 shrink-0" />
+              {option.optionLabel}
+            </span>
           </button>
         );
       })}
