@@ -1,3 +1,4 @@
+import { customerMessage } from "@/lib/errorMessages";
 import {
   ENCRYPTED_CONTENT_TYPE,
   ENCRYPTED_KEY_HEADER,
@@ -61,19 +62,49 @@ export interface ConversationResponse {
 }
 
 export interface ApiErrorBody {
-  error: "NOT_FOUND" | "CONFLICT" | "VALIDATION_FAILED" | string;
-  message: string;
+  // The error code, e.g. "LINK_EXPIRED". The customer-facing line is chosen from it (lib/errorMessages.ts).
+  error: string;
+  // The backend's technical description. For logs and developers only; never shown to the customer.
+  detail?: string;
 }
 
-/** Thrown for any non-2xx response. Carries the backend's error code + message. */
+/** Thrown for any failed call. `code` is the error code; `message` is the line to show the customer for it. */
 export class ApiError extends Error {
   readonly code: string;
+  readonly detail?: string;
 
   constructor(body: ApiErrorBody) {
-    super(body.message);
+    super(customerMessage(body.error));
     this.name = "ApiError";
     this.code = body.error;
+    this.detail = body.detail;
   }
+}
+
+// The backend answers with its ApiResponse: `{ success, status, message, data, errors }`. On success the payload is in
+// `data`; on failure `message` is the error code and `errors[0].message` its technical description. The shape before
+// that change (the bare payload, and `{ error, message }` for a failure) is still read, so this client works against
+// either backend while the two are released.
+interface ApiEnvelope {
+  success: boolean;
+  message?: string;
+  data?: unknown;
+  errors?: { field?: string | null; message?: string }[];
+}
+
+function isEnvelope(json: unknown): json is ApiEnvelope {
+  return typeof json === "object" && json !== null && typeof (json as ApiEnvelope).success === "boolean";
+}
+
+function errorBodyOf(json: unknown): ApiErrorBody {
+  if (isEnvelope(json)) {
+    return { error: json.message || "UNKNOWN", detail: json.errors?.[0]?.message };
+  }
+  const legacy = json as { error?: unknown; message?: unknown } | null;
+  if (legacy && typeof legacy.error === "string") {
+    return { error: legacy.error, detail: typeof legacy.message === "string" ? legacy.message : undefined };
+  }
+  return { error: "UNKNOWN" };
 }
 
 // The chat a link opens when it doesn't name one (the `e` query parameter).
@@ -147,10 +178,7 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
         headers[ENCRYPTED_KEY_HEADER] = sealed.jwe;
       }
     } catch {
-      throw new ApiError({
-        error: "ENCRYPTION_FAILED",
-        message: "Couldn't secure the request. Reload the page and try again.",
-      });
+      throw new ApiError({ error: "ENCRYPTION_FAILED" });
     }
   }
 
@@ -162,10 +190,7 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
       headers: { ...headers, ...(init?.headers as Record<string, string> | undefined) },
     });
   } catch {
-    throw new ApiError({
-      error: "NETWORK_ERROR",
-      message: "Couldn't reach the server. Check your connection and try again.",
-    });
+    throw new ApiError({ error: "NETWORK_ERROR" });
   }
 
   // Every accepted conversation call hands back a renewed token; keep the newest one.
@@ -183,12 +208,9 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
   if (!response.ok) {
     let body: ApiErrorBody;
     try {
-      body = (await readJson()) as ApiErrorBody;
+      body = errorBodyOf(await readJson());
     } catch {
-      body = {
-        error: "UNKNOWN",
-        message: `Request failed with status ${response.status}.`,
-      };
+      body = { error: "UNKNOWN", detail: `Request failed with status ${response.status}.` };
     }
     // A token the backend turned down is of no further use.
     if (TOKEN_ERROR_CODES.includes(body.error)) storeToken(null);
@@ -196,14 +218,15 @@ async function request<T>(path: string, init?: RequestInit, auth = false): Promi
   }
 
   if (response.status === 204) return undefined as T;
+  let json: unknown;
   try {
-    return (await readJson()) as T;
+    json = await readJson();
   } catch {
-    throw new ApiError({
-      error: "UNKNOWN",
-      message: "Couldn't read the server's answer. Reload the page and try again.",
-    });
+    throw new ApiError({ error: "UNKNOWN" });
   }
+  if (!isEnvelope(json)) return json as T;
+  if (!json.success) throw new ApiError(errorBodyOf(json));
+  return json.data as T;
 }
 
 export interface ChatSession {
@@ -270,7 +293,7 @@ export function logPayOpened(): void {
 
 /** POST /api/conversations — open the conversation for the chat the link was sent for. A customer who
  * left it unfinished gets it back with its `transcript`; one who finished it is rejected with an
- * ApiError (409: CHAT_COMPLETED). `restart` asks for a fresh one and only works on a backend that
+ * ApiError (400: CHAT_COMPLETED). `restart` asks for a fresh one and only works on a backend that
  * allows it (local testing). */
 export function startConversation(
   customerId: string,
