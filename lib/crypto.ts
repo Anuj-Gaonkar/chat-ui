@@ -26,8 +26,6 @@ const DEFAULT_PATHS = [
   "POST /dp/waoutreach/api/chat-session/verify",
   "POST /dp/waoutreach/api/conversations",
   "POST /dp/waoutreach/api/conversations/*/messages",
-  "GET /dp/waoutreach/api/conversations/*",
-  "POST /dp/waoutreach/api/chat-events",
 ].join(",");
 
 interface Rule {

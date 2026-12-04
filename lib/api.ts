@@ -146,6 +146,12 @@ export function isLinkExpired(err: unknown): boolean {
   return err instanceof ApiError && err.code === "LINK_EXPIRED";
 }
 
+/** True when the customer has already finished this chat (400: CHAT_COMPLETED): the link and the number are
+ * no longer needed, only the "Feedback submitted" screen. */
+export function isChatCompleted(err: unknown): boolean {
+  return err instanceof ApiError && err.code === "CHAT_COMPLETED";
+}
+
 /** True for a rejection that means "ask for the phone number again" (missing, expired or invalid token). */
 export function isTokenError(err: unknown): boolean {
   return err instanceof ApiError && TOKEN_ERROR_CODES.includes(err.code);
@@ -237,7 +243,8 @@ export interface ChatSession {
   customerId?: string;
   // The chat this link is for (a chat_entry_point code); not sensitive, so it is known while pending.
   entryCode?: string;
-  // Only set by start: the customer already finished this chat, so no number needs to be asked for.
+  // Only sent by a backend from before a finished chat was refused with CHAT_COMPLETED: the customer already
+  // finished this chat, so no number needs to be asked for. Newer backends never send it.
   completed?: boolean;
   // Only set by verify: the chat token for the conversation calls. Kept by this module, not the pages.
   token?: string | null;
@@ -274,19 +281,27 @@ export async function verifyChatPhone(phoneNumber: string): Promise<ChatSession>
   return session;
 }
 
-/** GET /api/chat-session — where this browser's session cookie stands. Rejects with an ApiError
- * (403: SESSION_REQUIRED / SESSION_EXPIRED) if the browser has no live session. */
+/** POST /api/chat-session/start without a token — where this browser's session cookie stands (nothing is
+ * created). Rejects with an ApiError (403: SESSION_REQUIRED / SESSION_EXPIRED / LINK_EXPIRED) if the browser has no
+ * live session, and (400: CHAT_COMPLETED) once the customer has finished the chat. */
 export function getChatSession(): Promise<ChatSession> {
-  return request<ChatSession>("/dp/waoutreach/api/chat-session", { method: "GET" });
+  return request<ChatSession>("/dp/waoutreach/api/chat-session/start", {
+    method: "POST",
+    body: JSON.stringify({}),
+  });
 }
 
-/** POST /api/chat-events — tells the backend the customer pressed the Fund now button, which opens the
- * UPI pay sheet. Fire-and-forget: it never throws and never delays the tap, and a failure (an expired
- * token, no connection) just means that one event is not recorded. */
+// The conversation this tab is in: the id comes back with every conversation answer, and the pay event needs it.
+let activeConversationId: string | null = null;
+
+/** POST /api/conversations/{sessionId}/messages with type EVENT — tells the backend the customer pressed the Fund
+ * now button, which opens the UPI pay sheet. Fire-and-forget: it never throws and never delays the tap, and a
+ * failure (an expired token, no connection) just means that one event is not recorded. */
 export function logPayOpened(): void {
+  if (!activeConversationId) return;
   request<void>(
-    "/dp/waoutreach/api/chat-events",
-    { method: "POST", body: JSON.stringify({ type: "PAY_OPENED" }), keepalive: true },
+    `/dp/waoutreach/api/conversations/${encodeURIComponent(activeConversationId)}/messages`,
+    { method: "POST", body: JSON.stringify({ type: "EVENT", event: "PAY_OPENED" }), keepalive: true },
     true
   ).catch(() => {});
 }
@@ -295,12 +310,12 @@ export function logPayOpened(): void {
  * left it unfinished gets it back with its `transcript`; one who finished it is rejected with an
  * ApiError (400: CHAT_COMPLETED). `restart` asks for a fresh one and only works on a backend that
  * allows it (local testing). */
-export function startConversation(
+export async function startConversation(
   customerId: string,
   entryCode: string = DEFAULT_ENTRY_CODE,
   restart = false
 ): Promise<ConversationResponse> {
-  return request<ConversationResponse>(
+  const response = await request<ConversationResponse>(
     "/dp/waoutreach/api/conversations",
     {
       method: "POST",
@@ -313,28 +328,25 @@ export function startConversation(
     },
     true
   );
+  activeConversationId = response.sessionId;
+  return response;
 }
 
-/** POST /api/conversations/{sessionId}/messages — reply to the current question. */
-export function replyToConversation(
+/** POST /api/conversations/{sessionId}/messages — reply to the current question. Rejects with an ApiError
+ * (400: CHAT_COMPLETED) if the chat is already finished, or (400: CHAT_NOT_ACTIVE) if it isn't waiting for an
+ * answer. */
+export async function replyToConversation(
   sessionId: string,
   rawInput: string
 ): Promise<ConversationResponse> {
-  return request<ConversationResponse>(
+  const response = await request<ConversationResponse>(
     `/dp/waoutreach/api/conversations/${encodeURIComponent(sessionId)}/messages`,
     {
       method: "POST",
-      body: JSON.stringify({ rawInput }),
+      body: JSON.stringify({ type: "REPLY", rawInput }),
     },
     true
   );
-}
-
-/** GET /api/conversations/{sessionId} — point-in-time snapshot, no reply sent. */
-export function getConversationStatus(sessionId: string): Promise<ConversationResponse> {
-  return request<ConversationResponse>(
-    `/dp/waoutreach/api/conversations/${encodeURIComponent(sessionId)}`,
-    { method: "GET" },
-    true
-  );
+  activeConversationId = response.sessionId;
+  return response;
 }

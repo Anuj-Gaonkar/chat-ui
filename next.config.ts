@@ -34,8 +34,6 @@ const nextConfig: NextConfig = {
     const proxied = [
       "/dp/waoutreach/api/conversations/:path*",
       "/dp/waoutreach/api/chat-session/:path*",
-      "/dp/waoutreach/api/chat-session",
-      "/dp/waoutreach/api/chat-events",
       "/dp/waoutreach/api/customers/:path*",
     ];
     const apiRewrites = proxied.map((source) => ({
