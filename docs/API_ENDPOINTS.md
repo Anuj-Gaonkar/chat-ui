@@ -14,11 +14,32 @@ Request/response shapes are taken from the client's TypeScript types; the backen
 | JWT | Issued by `chat-session/verify` in body field `token`. Sent as `Authorization: Bearer <token>` on conversation calls. Every accepted token-protected call returns a renewed token in the `X-Chat-Token` response header. |
 | Payload encryption | When `NEXT_PUBLIC_ENCRYPTION_ENABLED=true`, the endpoints marked **Encrypted** send the body as a JWE with `Content-Type: application/jose` (body-less GETs send the JWE in the `X-Enc` header). The response is also encrypted (`Content-Type: application/jose`) and is decrypted by the client. Plain JSON is used when encryption is off. |
 
+### Response envelope
+
+Every answer is the backend's `ApiResponse`. The payloads documented below are its `data`; the client unwraps them in
+`lib/api.ts`. `message` is `"SUCCESS"` on success. A body-less answer (`204`) has no envelope.
+
+```json
+{ "success": true, "status": 200, "message": "SUCCESS", "data": { } }
+```
+
 ### Error response (any non-2xx)
 
 ```json
-{ "error": "NOT_FOUND | CONFLICT | VALIDATION_FAILED | <CODE>", "message": "human readable text" }
+{ "success": false, "status": 403, "message": "LINK_EXPIRED",
+  "errors": [ { "field": null, "message": "Link has expired" } ] }
 ```
+
+`message` is the **error code**; `errors[0].message` is a technical description for logs and is never shown. The
+backend sends no customer wording: what the customer reads for each code is in `lib/errorMessages.ts`, and a code that
+isn't listed there shows a generic line. The client still reads the earlier shape (`{ "error": "<CODE>", "message": ".." }`)
+while backend and UI are released one after the other.
+
+Codes: `INVALID_LINK`, `LINK_EXPIRED`, `LINK_ALREADY_OPENED`, `SESSION_REQUIRED`, `SESSION_EXPIRED`, `DEVICE_MISMATCH`,
+`PHONE_NOT_VERIFIED`, `PHONE_MISMATCH`, `TOO_MANY_ATTEMPTS`, `FORBIDDEN` (403); `TOKEN_REQUIRED`, `TOKEN_EXPIRED`,
+`TOKEN_INVALID` (401); `CHAT_COMPLETED`, `VALIDATION_FAILED`, `ENCRYPTION_REQUIRED`, `ENCRYPTION_INVALID`,
+`ENCRYPTION_KEY_UNKNOWN` (400); `NOT_FOUND` (404); `RATE_LIMITED` (429); `INTERNAL_ERROR` (500). The client adds
+`NETWORK_ERROR`, `ENCRYPTION_FAILED` and `UNKNOWN`.
 
 Token error codes (client clears its stored token and asks for the phone number again):
 `TOKEN_REQUIRED`, `TOKEN_EXPIRED`, `TOKEN_INVALID`.
@@ -203,7 +224,7 @@ Encryption defaults come from `lib/crypto.ts` and can be overridden with `NEXT_P
 | `button` | object \| null | `label`, `url` (https URL or `/pay`). |
 | `transcript[]` | array, optional | Only when rejoining an unfinished chat: `role` (`bot`/`user`), `text`, `time` (ISO, nullable). |
 
-**Errors**: `409 CHAT_COMPLETED` (customer already finished); token errors (see Common).
+**Errors**: `400 CHAT_COMPLETED` (customer already finished); token errors (see Common).
 
 ---
 
