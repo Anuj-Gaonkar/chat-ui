@@ -16,6 +16,7 @@ import {
   OptionResponse,
   SessionStatus,
   hasChatToken,
+  isChatCompleted,
   isLinkExpired,
   isTokenError,
   isUnreadableAnswer,
@@ -168,6 +169,11 @@ export default function Home() {
           setAccess("expired");
           return;
         }
+        // Finished before: the link and a reload both end here, without asking for the number.
+        if (isChatCompleted(err)) {
+          setAccess("completed");
+          return;
+        }
         if (err instanceof ApiError && err.code === "LINK_ALREADY_OPENED") {
           setAccess("inUse");
           return;
@@ -276,6 +282,10 @@ export default function Home() {
         showExpired();
         return;
       }
+      if (isChatCompleted(err)) {
+        showCompleted();
+        return;
+      }
     }
     setAccess("needsPhone");
   }
@@ -299,6 +309,10 @@ export default function Home() {
     } catch (err) {
       if (isLinkExpired(err)) {
         showExpired();
+        return;
+      }
+      if (isChatCompleted(err)) {
+        showCompleted();
         return;
       }
       // An expired or locked session can't be retried from here; a mismatch, a malformed number or an
@@ -373,6 +387,15 @@ export default function Home() {
     } catch (err) {
       if (isLinkExpired(err)) {
         showExpired();
+        return;
+      }
+      if (isChatCompleted(err)) {
+        showCompleted();
+        return;
+      }
+      // The backend isn't waiting for an answer (e.g. the chat moved on in another tab): read it back as it stands.
+      if (err instanceof ApiError && err.code === "CHAT_NOT_ACTIVE") {
+        await resyncConversation();
         return;
       }
       // The chat token ran out: ask for the number again, then send this reply.

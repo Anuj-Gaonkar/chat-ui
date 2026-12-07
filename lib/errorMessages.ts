@@ -23,6 +23,7 @@ const BY_CODE: Record<string, string> = {
 
   // The conversation
   CHAT_COMPLETED: "Feedback submitted",
+  CHAT_NOT_ACTIVE: GENERIC,
   VALIDATION_FAILED: "Please check what you entered and try again.",
   NOT_FOUND: GENERIC,
   RATE_LIMITED: "Too many requests. Please wait a little and try again.",

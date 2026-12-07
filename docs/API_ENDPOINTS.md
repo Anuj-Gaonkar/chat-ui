@@ -37,7 +37,7 @@ while backend and UI are released one after the other.
 
 Codes: `INVALID_LINK`, `LINK_EXPIRED`, `LINK_ALREADY_OPENED`, `SESSION_REQUIRED`, `SESSION_EXPIRED`, `DEVICE_MISMATCH`,
 `PHONE_NOT_VERIFIED`, `PHONE_MISMATCH`, `TOO_MANY_ATTEMPTS`, `FORBIDDEN` (403); `TOKEN_REQUIRED`, `TOKEN_EXPIRED`,
-`TOKEN_INVALID` (401); `CHAT_COMPLETED`, `VALIDATION_FAILED`, `ENCRYPTION_REQUIRED`, `ENCRYPTION_INVALID`,
+`TOKEN_INVALID` (401); `CHAT_COMPLETED`, `CHAT_NOT_ACTIVE`, `VALIDATION_FAILED`, `ENCRYPTION_REQUIRED`, `ENCRYPTION_INVALID`,
 `ENCRYPTION_KEY_UNKNOWN` (400); `NOT_FOUND` (404); `RATE_LIMITED` (429); `INTERNAL_ERROR` (500). The client adds
 `NETWORK_ERROR`, `ENCRYPTION_FAILED` and `UNKNOWN`.
 
@@ -48,13 +48,13 @@ Token error codes (client clears its stored token and asks for the phone number 
 
 | # | Method | Path | Cookie | JWT | Encrypted |
 |---|---|---|---|---|---|
-| 1 | POST | `/chat-session/start` | sets | no | yes |
+| 1 | POST | `/chat-session/start` | sets (with a token) | no | yes |
 | 2 | POST | `/chat-session/verify` | yes | issues | yes |
-| 3 | GET | `/chat-session` | yes | no | no |
-| 4 | POST | `/chat-events` | – | yes | yes |
 | 5 | POST | `/conversations` | – | yes | yes |
 | 6 | POST | `/conversations/{sessionId}/messages` | – | yes | yes |
-| 7 | GET | `/conversations/{sessionId}` | – | yes | yes |
+
+These four, all `POST`, are the only public endpoints. Sections 3 and 4 below describe two other uses of them: the
+session check is endpoint 1 without a token, and the pay event is endpoint 6 with `type: "EVENT"`.
 
 "–" means the client does not rely on it; the backend may still check the cookie.
 Encryption defaults come from `lib/crypto.ts` and can be overridden with `NEXT_PUBLIC_ENCRYPTED_PATHS`.
@@ -139,42 +139,49 @@ Encryption defaults come from `lib/crypto.ts` and can be overridden with `NEXT_P
 
 ---
 
-## 3. Get chat session
+## 3. Get chat session (endpoint 1 without a token)
 
 | | |
 |---|---|
-| **Request URL** | `{baseUrl}/dp/waoutreach/api/chat-session` |
-| **Method** | `GET` |
+| **Request URL** | `{baseUrl}/dp/waoutreach/api/chat-session/start` |
+| **Method** | `POST` |
 | **Request params** | None |
-| **Headers** | Session cookie (automatic). No body, not encrypted by default. |
-| **Request body** | None |
+| **Headers** | Session cookie (automatic); encrypted like the other `start` calls. |
+| **Request body** | `{}` (no `token`) |
 
-**Response 200** – same shape as the `start` response (`verified`, `customerId?`, `entryCode?`, `completed?`).
+Says where this browser's session stands; nothing is created and no cookie is set.
 
-**Errors (403)**: `SESSION_REQUIRED`, `SESSION_EXPIRED`.
+**Response 200** – same shape as the `start` response (`verified`, `customerId?`, `entryCode?`).
+
+**Errors**: (403) `SESSION_REQUIRED`, `SESSION_EXPIRED`, `LINK_EXPIRED`; (400) `CHAT_COMPLETED` once the customer has
+finished the chat. The same `CHAT_COMPLETED` refusal applies to `start` with a token and to `verify`, so a finished
+customer is never shown the phone screen.
 
 ---
 
-## 4. Log chat event
+## 4. Log chat event (endpoint 6 with `type: "EVENT"`)
 
 | | |
 |---|---|
-| **Request URL** | `{baseUrl}/dp/waoutreach/api/chat-events` |
+| **Request URL** | `{baseUrl}/dp/waoutreach/api/conversations/{sessionId}/messages` |
 | **Method** | `POST` |
-| **Request params** | None |
 | **Headers** | `Content-Type: application/json` (or `application/jose`); `Authorization: Bearer <JWT>` |
 
 **Request body**
 
 ```json
-{ "type": "PAY_OPENED" }
+{ "type": "EVENT", "event": "PAY_OPENED" }
 ```
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `type` | string | yes | `PAY_OPENED` is the value this client sends (Fund now pressed / pay sheet opened). The code also reports UPI app taps ("Report the pay sheet opening and UPI app taps" in git history); those event types are not visible in `lib/api.ts`, so check the backend for the full list. |
+| `type` | string | yes | `EVENT` |
+| `event` | string | yes | `PAY_OPENED` (Fund now pressed / pay sheet opened) is the one this client sends. |
+| `app` | string | no | A short plain label, e.g. the UPI app. |
 
-**Response**: the client ignores the body (fire-and-forget; failures are swallowed). Renewed JWT in `X-Chat-Token`.
+**Response 204** – no body; the client ignores it (fire-and-forget; failures are swallowed). It works after the chat is
+completed, because the Pay button sits on the last message. Renewed JWT in `X-Chat-Token`. The client takes the
+`sessionId` from the last conversation answer; without one it sends nothing.
 
 ---
 
@@ -240,25 +247,15 @@ Encryption defaults come from `lib/crypto.ts` and can be overridden with `NEXT_P
 **Request body**
 
 ```json
-{ "rawInput": "yes" }
+{ "type": "REPLY", "rawInput": "yes" }
 ```
 
 | Field | Type | Required | Notes |
 |---|---|---|---|
-| `rawInput` | string | yes | What the customer typed or tapped. |
+| `type` | string | no | `REPLY` (default) or `EVENT` (see endpoint 4). |
+| `rawInput` | string | yes for a `REPLY` | What the customer typed or tapped. |
 
 **Response 200** – `ConversationResponse` (see endpoint 5; `transcript` is normally absent).
 
----
+**Errors (400)**: `CHAT_COMPLETED` (the chat is already finished), `CHAT_NOT_ACTIVE` (it isn't waiting for an answer).
 
-## 7. Get conversation status
-
-| | |
-|---|---|
-| **Request URL** | `{baseUrl}/dp/waoutreach/api/conversations/{sessionId}` |
-| **Method** | `GET` |
-| **Path params** | `sessionId` |
-| **Headers** | `Authorization: Bearer <JWT>`; `X-Enc: <JWE>` when encryption is on (GET has no body) |
-| **Request body** | None |
-
-**Response 200** – `ConversationResponse` (point-in-time snapshot, no reply sent).
