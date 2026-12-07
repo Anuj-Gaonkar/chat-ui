@@ -31,7 +31,7 @@ Every answer is the backend's `ApiResponse`. The payloads documented below are i
 ```
 
 `message` is the **error code**; `errors[0].message` is a technical description for logs and is never shown. The
-backend sends no customer wording: what the customer reads for each code is in `lib/errorMessages.ts`, and a code that
+backend sends no customer wording: what the customer reads for each code is in `lib/messages.ts`, and a code that
 isn't listed there shows a generic line. The client still reads the earlier shape (`{ "error": "<CODE>", "message": ".." }`)
 while backend and UI are released one after the other.
 
