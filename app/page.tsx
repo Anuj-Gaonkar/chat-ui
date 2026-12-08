@@ -7,6 +7,7 @@ import { Header } from "@/components/Header";
 import { ChatMessage, formatClock } from "@/components/MessageBubble";
 import { UpiPaySheet } from "@/components/UpiPay";
 import { MessageList } from "@/components/MessageList";
+import { ModalDialog } from "@/components/ModalDialog";
 import { PhoneGate } from "@/components/PhoneGate";
 import { stripButtonTokens } from "@/lib/buttonToken";
 import { type Access, GENERIC, accessMessage } from "@/lib/messages";
@@ -509,16 +510,18 @@ export default function Home() {
       {/* The chat token ran out while a chat is on screen: ask for the number over it. The chat stays
           mounted underneath, and the tap that triggered this is sent once the number is confirmed. */}
       {hasStarted && access === "needsPhone" && (
-        <div className="absolute inset-0 z-40 flex flex-col bg-wa-chat">
-          <PhoneGate onSubmit={handleVerify} disabled={isLoading} />
-          {error && (
-            <div className="bg-wa-bar px-4 pb-2 pt-2">
-              <div className="rounded-lg bg-red-100 px-3 py-2 text-[13px] text-red-800">
-                {error}
+        <ModalDialog label="Confirm your mobile number" dismissible={false} className="mx-auto max-w-2xl">
+          <div className="flex h-full flex-col bg-wa-chat">
+            <PhoneGate onSubmit={handleVerify} disabled={isLoading} />
+            {error && (
+              <div className="bg-wa-bar px-4 pb-2 pt-2">
+                <div className="rounded-lg bg-red-100 px-3 py-2 text-[13px] text-red-800">
+                  {error}
+                </div>
               </div>
-            </div>
-          )}
-        </div>
+            )}
+          </div>
+        </ModalDialog>
       )}
 
       {error && (
