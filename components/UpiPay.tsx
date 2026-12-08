@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { ModalDialog } from "@/components/ModalDialog";
 
 // Hands a payment off to the phone's UPI apps. Payment details come from a query string, e.g.
 //   ?pa=merchant@upi&pn=Sample%20Merchant&am=100.00&tn=Account%20funding&tr=ORD123
@@ -210,23 +211,15 @@ export function UpiPayPanel({
  * (or coming back from a UPI app) leaves the conversation exactly where it was.
  */
 export function UpiPaySheet({ search, onClose }: { search: string; onClose: () => void }) {
-  useEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
+  // A native modal dialog: Escape, tapping the dim area, focus trapping and giving focus back all come from
+  // the browser (see ModalDialog).
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Complete your payment"
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 px-4 pb-4 sm:items-center"
-      onClick={onClose}
+    <ModalDialog
+      label="Complete your payment"
+      onClose={onClose}
+      className="flex max-w-none items-end justify-center bg-black/40 px-4 pb-4 sm:items-center"
     >
-      <div className="flex w-full max-w-[420px] flex-col gap-2" onClick={(e) => e.stopPropagation()}>
+      <div className="flex w-full max-w-[420px] flex-col gap-2">
         <UpiPayPanel search={search} returnHint="this chat" />
         <button
           type="button"
@@ -236,6 +229,6 @@ export function UpiPaySheet({ search, onClose }: { search: string; onClose: () =
           Back to chat
         </button>
       </div>
-    </div>
+    </ModalDialog>
   );
 }
