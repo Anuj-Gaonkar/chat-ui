@@ -24,6 +24,7 @@ const IOS_APPS = [
   { name: "Google Pay", pay: "gpay://upi/pay?", open: "gpay://" },
   { name: "PhonePe", pay: "phonepe://pay?", open: "phonepe://" },
   { name: "Paytm", pay: "paytmmp://pay?", open: "paytmmp://" },
+  { name: "PayZapp", pay: "payzapp://upi/pay?", open: "payzapp://" },
   { name: "BHIM", pay: "bhim://upi/pay?", open: "bhim://" },
   { name: "CRED", pay: "credpay://upi/pay?", open: "credpay://" },
   { name: "Other UPI app", pay: "upi://pay?", open: "upi://pay" },
