@@ -9,6 +9,7 @@ import { UpiPaySheet } from "@/components/UpiPay";
 import { MessageList } from "@/components/MessageList";
 import { PhoneGate } from "@/components/PhoneGate";
 import { stripButtonTokens } from "@/lib/buttonToken";
+import { type Access, GENERIC, accessMessage } from "@/lib/messages";
 import { optionDisplayText, parseOption } from "@/lib/optionTag";
 import {
   ApiError,
@@ -42,21 +43,6 @@ const STATUS_LABEL: Record<Exclude<SessionStatus, "ACTIVE">, string> = {
 
 // The "start a new conversation" footer is a testing aid; production customers don't get it.
 const SHOW_RESTART_FOOTER = process.env.NODE_ENV !== "production";
-
-// "checking": resolving who this browser is. "needsPhone": it has a pending session and must type its
-// number. "ready": it has a verified session. "blocked": it has no usable session.
-// "completed": the customer already finished this chat. "inUse": the link was first opened in another
-// browser, which keeps the number for now. "expired": the link's time window is over, for everyone.
-// "failed": opening the link got an unreadable answer (e.g. a gateway page), so it can only be tried again.
-type Access =
-  | "checking"
-  | "needsPhone"
-  | "ready"
-  | "blocked"
-  | "completed"
-  | "inUse"
-  | "expired"
-  | "failed";
 
 export default function Home() {
   const [access, setAccess] = useState<Access>("checking");
@@ -186,7 +172,7 @@ export default function Home() {
           setAccess(hasLink ? "failed" : "needsPhone");
           return;
         }
-        setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+        setError(err instanceof ApiError ? err.message : GENERIC);
         setAccess("blocked");
       }
     })();
@@ -268,7 +254,7 @@ export default function Home() {
         await askForNumberAgain();
         return;
       }
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof ApiError ? err.message : GENERIC);
     }
   }
 
@@ -325,7 +311,7 @@ export default function Home() {
       ) {
         setAccess("blocked");
       }
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof ApiError ? err.message : GENERIC);
     } finally {
       setIsLoading(false);
     }
@@ -363,7 +349,7 @@ export default function Home() {
         setAccess("needsPhone");
         return;
       }
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof ApiError ? err.message : GENERIC);
     } finally {
       setIsLoading(false);
     }
@@ -409,7 +395,7 @@ export default function Home() {
         await resyncConversation();
         return;
       }
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Please try again.");
+      setError(err instanceof ApiError ? err.message : GENERIC);
     } finally {
       setIsLoading(false);
     }
@@ -460,16 +446,7 @@ export default function Home() {
       ) : !hasStarted ? (
         <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-wa-chat px-6 text-center">
           <p className="max-w-xs rounded-lg bg-wa-in px-4 py-2 text-[13px] text-wa-meta shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
-            {access === "checking" && "Opening your chat…"}
-            {access === "ready" &&
-              (isLoading
-                ? "Opening your chat…"
-                : "Welcome back. Tap below to continue chatting with HDFC Bank.")}
-            {access === "blocked" && "This chat can only be opened from the link we sent you on WhatsApp."}
-            {access === "completed" && "Feedback submitted"}
-            {access === "inUse" && "This chat is already open on another device."}
-            {access === "expired" && "This link is expired"}
-            {access === "failed" && "We couldn't open your chat just now."}
+            {accessMessage(access, isLoading)}
           </p>
           {access === "failed" && (
             <button

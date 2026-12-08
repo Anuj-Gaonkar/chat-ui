@@ -1,4 +1,4 @@
-import { customerMessage } from "@/lib/errorMessages";
+import { customerMessage } from "@/lib/messages";
 import {
   ENCRYPTED_CONTENT_TYPE,
   ENCRYPTED_KEY_HEADER,
@@ -62,7 +62,7 @@ export interface ConversationResponse {
 }
 
 export interface ApiErrorBody {
-  // The error code, e.g. "LINK_EXPIRED". The customer-facing line is chosen from it (lib/errorMessages.ts).
+  // The error code, e.g. "LINK_EXPIRED". The customer-facing line is chosen from it (lib/messages.ts).
   error: string;
   // The backend's technical description. For logs and developers only; never shown to the customer.
   detail?: string;
