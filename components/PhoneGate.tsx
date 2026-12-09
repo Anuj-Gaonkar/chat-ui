@@ -32,8 +32,12 @@ export function PhoneGate({
       </p>
       <input
         type="tel"
-        inputMode="tel"
-        autoComplete="tel"
+        name="phone"
+        aria-label="Mobile number"
+        // Ten digits, no country code: a number pad is enough, and autofill should give the national number.
+        inputMode="numeric"
+        autoComplete="tel-national"
+        enterKeyHint="go"
         autoFocus
         value={value}
         onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 10))}

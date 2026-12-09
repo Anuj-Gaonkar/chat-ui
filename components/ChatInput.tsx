@@ -23,6 +23,12 @@ export function ChatInput({
     <form onSubmit={handleSubmit} className="flex items-center gap-2 bg-wa-bar px-3 py-2">
       <input
         type="text"
+        name="message"
+        aria-label="Message"
+        // The mobile keyboard's Enter key reads "Send"; a reply is never a stored value, so no autofill.
+        enterKeyHint="send"
+        autoComplete="off"
+        autoCapitalize="sentences"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         disabled={disabled}
