@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Geist, Geist_Mono, Inter, Poppins } from "next/font/google";
 import { headers } from "next/headers";
 import "./globals.css";
 
@@ -17,6 +17,13 @@ const geistMono = Geist_Mono({
 const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
+});
+
+// Headings in the new design (the large "Let's start with your mobile number" style titles).
+const poppins = Poppins({
+  variable: "--font-poppins",
+  subsets: ["latin"],
+  weight: ["500", "600", "700"],
 });
 
 const TITLE = "HDFC Bank";
@@ -37,8 +44,8 @@ export async function generateMetadata(): Promise<Metadata> {
     // The public gateway only routes /dev/*, so the favicon must be requested under that prefix too
     // (the default /dp/webchat/favicon.ico link is not routed and gets a 403 from nginx).
     icons: { icon: "/dev/dp/webchat/favicon.ico" },
-    // Lets mobile browsers tint the address bar to match the HDFC header.
-    other: { "theme-color": "#00264a" },
+    // Lets mobile browsers tint the address bar to match the page background.
+    other: { "theme-color": "#f1f0fa" },
     openGraph: { title: TITLE, description: DESCRIPTION, type: "website", siteName: TITLE },
     twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION },
   };
@@ -48,7 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${poppins.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>

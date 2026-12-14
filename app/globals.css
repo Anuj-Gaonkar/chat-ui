@@ -9,7 +9,7 @@
   --foreground: #0f1b2d;
   --wa-header: #ffffff;
   --wa-header-text: #0f1b2d;
-  --wa-chat-bg: #ffffff;
+  --wa-chat-bg: transparent;
   --wa-in-bubble: #f0f3f8;
   --wa-out-bubble: #dbe8f6;
   --wa-bar: #ffffff;
@@ -31,8 +31,8 @@
   --wa-group-border: #c9d6e8;
   /* Header: solid HDFC blue, so it looks the same whatever sits behind it (a translucent fill took the page's
      colour and turned grey-blue on white). */
-  --header-bg: #004c8f;
-  --header-border: #003d73;
+  --header-bg: rgba(255, 255, 255, 0.7);
+  --header-border: transparent;
 }
 
 @theme inline {
@@ -61,10 +61,27 @@
   --color-header: var(--header-bg);
   --color-header-border: var(--header-border);
   --blur-header: 48px;
-  /* Footer fill: design system "Bg 900". */
-  --color-footer: #08173a;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-poppins);
+}
+
+/* The app background from the new design: a pale lavender wash with a blue glow rising from the lower left,
+   and a faint wavy-line texture over the top.
+   public/background.png, when present, is drawn over all of that (cover, anchored at the bottom); until the file
+   is added the request just fails and the gradients show. The path includes next.config.ts's basePath, because
+   Next does not prefix public-file URLs written in CSS. */
+.app-bg {
+  background-color: #f1f0fa;
+  background-position: center bottom, 0 0, 0 0, 0 0, 0 0;
+  background-size: cover, auto, auto, auto, auto;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat, no-repeat;
+  background-image:
+    url("/dp/webchat/background.png"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Cpath d='M0 8 Q12 0 24 8 T48 8' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='1'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 85% 38% at 18% 78%, rgba(33, 150, 255, 0.85) 0%, rgba(33, 150, 255, 0.35) 55%, rgba(33, 150, 255, 0) 100%),
+    radial-gradient(ellipse 70% 40% at 85% 55%, rgba(170, 150, 245, 0.55) 0%, rgba(170, 150, 245, 0) 100%),
+    linear-gradient(180deg, #f4f4fb 0%, #e9e6f8 45%, #f6f7fc 100%);
 }
 
 /* Chat area: a plain surface (the old doodle wallpaper is gone). */
@@ -99,4 +116,24 @@ body {
   background: var(--background);
   color: var(--foreground);
   font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+/* The badge on the "You're all set" screen pops in. */
+@keyframes all-set-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.all-set-badge {
+  animation: all-set-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .all-set-badge {
+    animation: none;
+  }
 }

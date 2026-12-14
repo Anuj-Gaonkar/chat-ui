@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { AllSet } from "@/components/AllSet";
 import { ChatInput } from "@/components/ChatInput";
-import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { ChatMessage, formatClock } from "@/components/MessageBubble";
 import { UpiPaySheet } from "@/components/UpiPay";
@@ -44,6 +44,9 @@ const STATUS_LABEL: Record<Exclude<SessionStatus, "ACTIVE">, string> = {
 // Demo mode (build-time, testing only): the chat can be restarted at any point, also in a deployed build. The
 // backend needs chat.allow-restart=true, or it ignores the restart.
 const DEMO_MODE = process.env.NEXT_PUBLIC_CHAT_DEMO_MODE === "true";
+// How long the "You're all set" screen stays up after the number is confirmed, at least.
+const ALL_SET_MS = 1800;
+
 // The "start a new conversation" footer is a testing aid; production customers don't get it.
 const SHOW_RESTART_FOOTER = DEMO_MODE || process.env.NODE_ENV !== "production";
 
@@ -64,6 +67,9 @@ export default function Home() {
   // A reply the customer tapped when their chat token had run out. Once they confirm their number again it
   // is sent as if nothing had happened (its bubble is already on screen).
   const [pendingReply, setPendingReply] = useState<string | null>(null);
+
+  // The "You're all set" screen, shown after the number is confirmed while the chat opens behind it.
+  const [showAllSet, setShowAllSet] = useState(false);
 
   const hasStarted = sessionId !== null;
   const isActive = status === "ACTIVE";
@@ -287,6 +293,10 @@ export default function Home() {
       const id = session.customerId ?? "";
       setCustomerId(id);
       setAccess("ready");
+      // Asked again mid-chat, or the chat is already open: nothing to celebrate, carry on quietly.
+      const celebrate = pendingReply === null && !hasStarted;
+      const minimumShown = celebrate ? new Promise((resolve) => setTimeout(resolve, ALL_SET_MS)) : null;
+      if (celebrate) setShowAllSet(true);
       if (pendingReply !== null) {
         // The customer was asked again mid-chat: carry on with the tap that triggered it.
         const raw = pendingReply;
@@ -294,6 +304,7 @@ export default function Home() {
         await sendReply(raw, "", false);
       } else if (!hasStarted) {
         await handleStart(id, session.entryCode ?? entryCode);
+        await minimumShown;
       }
     } catch (err) {
       if (isLinkExpired(err)) {
@@ -316,6 +327,7 @@ export default function Home() {
       }
       setError(err instanceof ApiError ? err.message : GENERIC);
     } finally {
+      setShowAllSet(false);
       setIsLoading(false);
     }
   }
@@ -442,8 +454,16 @@ export default function Home() {
     void sendReply(rawInput, optionDisplayText(option.optionLabel));
   }
 
+  if (showAllSet) {
+    return (
+      <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col app-bg shadow-xl">
+        <AllSet />
+      </div>
+    );
+  }
+
   return (
-    <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col bg-wa-chat shadow-xl">
+    <div className="relative mx-auto flex h-dvh w-full max-w-2xl flex-col app-bg shadow-xl">
       <Header />
 
       {!hasStarted && access === "needsPhone" ? (
@@ -514,7 +534,7 @@ export default function Home() {
       {/* The chat token ran out while a chat is on screen: ask for the number over it. The chat stays
           mounted underneath, and the tap that triggered this is sent once the number is confirmed. */}
       {hasStarted && access === "needsPhone" && (
-        <div className="absolute inset-0 z-40 flex flex-col bg-wa-chat">
+        <div className="absolute inset-0 z-40 flex flex-col app-bg">
           <PhoneGate onSubmit={handleVerify} disabled={isLoading} />
           {error && (
             <div className="bg-wa-bar px-4 pb-2 pt-2">
@@ -537,8 +557,6 @@ export default function Home() {
       {hasStarted && isActive && options.length === 0 && (
         <ChatInput onSend={handleSendText} disabled={isLoading} />
       )}
-
-      <Footer />
     </div>
   );
 }
