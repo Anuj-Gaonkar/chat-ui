@@ -34,7 +34,7 @@
   --color-header: var(--header-bg);
   --color-header-border: var(--header-border);
   --blur-header: 48px;
-  --font-heading: var(--font-poppins);
+  --font-heading: system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
 
 .app-bg {
