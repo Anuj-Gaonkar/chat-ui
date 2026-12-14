@@ -42,20 +42,20 @@ const STATUS_LABEL: Record<Exclude<SessionStatus, "ACTIVE">, string> = {
   ERROR: "Conversation ended due to an error.",
 };
 
-// Demo mode (build-time, testing only): the chat can be restarted at any point, also in a deployed build. The
-// backend needs chat.allow-restart=true, or it ignores the restart.
 const DEMO_MODE = process.env.NEXT_PUBLIC_CHAT_DEMO_MODE === "true";
-// How long the "You're all set" screen stays up after the number is confirmed, at least.
+
+const ERROR_BANNER =
+  "rounded-2xl border border-red-200 bg-white/90 px-4 py-3 text-sm leading-5 text-red-700 shadow-[0_2px_12px_rgba(15,27,45,0.06)]";
+
 const ALL_SET_MS = 1800;
 
-// The "start a new conversation" footer is a testing aid; production customers don't get it.
 const SHOW_RESTART_FOOTER = DEMO_MODE || process.env.NODE_ENV !== "production";
 
 export default function Home() {
   const [access, setAccess] = useState<Access>("checking");
-  // The verified number, as told by the backend once the customer has confirmed it.
+
   const [customerId, setCustomerId] = useState("");
-  // The chat this link is for, as told by the backend; undefined means the default chat.
+
   const [entryCode, setEntryCode] = useState<string | undefined>(undefined);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [sessionId, setSessionId] = useState<string | null>(null);
@@ -63,13 +63,11 @@ export default function Home() {
   const [options, setOptions] = useState<OptionResponse[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  // The query string of the open payment sheet (payee details), or null while it is closed.
+
   const [paySearch, setPaySearch] = useState<string | null>(null);
-  // A reply the customer tapped when their chat token had run out. Once they confirm their number again it
-  // is sent as if nothing had happened (its bubble is already on screen).
+
   const [pendingReply, setPendingReply] = useState<string | null>(null);
 
-  // The "You're all set" screen, shown after the number is confirmed while the chat opens behind it.
   const [showAllSet, setShowAllSet] = useState(false);
 
   const hasStarted = sessionId !== null;
@@ -79,17 +77,14 @@ export default function Home() {
     setSessionId(response.sessionId);
     setStatus(response.status);
     setOptions(response.options);
-    // A rejoined chat comes back with every bubble so far, the last of which is the pending question
-    // (and carries its button). It replaces what is on screen rather than adding to it.
+
     if (response.transcript) {
       const lastBot = response.transcript.map((entry) => entry.role).lastIndexOf("bot");
       setMessages(
         response.transcript.map((entry, index) => ({
           id: newMessageId(),
           role: entry.role,
-          // Only the pending question shows buttons (its own, and any inline in its text); an earlier
-          // turn has its inline button tokens removed.
-          // The customer's earlier answers show a button option's label, not its tag.
+
           text:
             entry.role === "bot"
               ? index !== lastBot
@@ -102,7 +97,7 @@ export default function Home() {
       );
       return;
     }
-    // Inline button tokens stay in the text: the bubble draws them where they stand.
+
     setMessages((prev) => [
       ...prev,
       {
@@ -115,13 +110,9 @@ export default function Home() {
     ]);
   }
 
-  // Opened from the WhatsApp CTA link - /?t=<token>, or /?p=<number> plus &e=<chat> for a non-default
-  // chat - the link is exchanged for a pending session cookie and dropped from the address bar; the
-  // customer must then type their number to get in. Without it (e.g. a reload) the cookie from the
-  // earlier visit is what identifies the browser, and the backend remembers which chat the link was for.
   const sessionStarted = useRef(false);
   useEffect(() => {
-    // React StrictMode runs effects twice in dev; a second start would race the first.
+
     if (sessionStarted.current) return;
     sessionStarted.current = true;
 
@@ -132,40 +123,37 @@ export default function Home() {
     const hasLink = Boolean(linkToken || linkNumber);
     void (async () => {
       try {
-        // A token wins over a number if a URL somehow carries both.
+
         const session = linkToken
           ? await startChatSession({ token: linkToken })
           : linkNumber
             ? await startChatSession({ phoneNumber: linkNumber, entryCode: linkEntry })
             : await getChatSession();
-        // The link has been handed to the backend; drop it so it isn't left in the address bar.
+
         if (hasLink) window.history.replaceState(null, "", window.location.pathname);
         setEntryCode(session.entryCode);
-        // Finished before: say so straight away, without asking for the number first.
+
         if (session.completed) {
           setAccess("completed");
           return;
         }
-        // No chat token means the number has to be confirmed (again), even if the browser's session is
-        // still verified: the token is what runs out after a few idle minutes.
+
         if (!session.verified || !hasChatToken()) {
           setAccess("needsPhone");
           return;
         }
-        // A verified session always comes back with its number (GET /api/chat-session).
+
         const id = session.customerId ?? (await getChatSession()).customerId ?? "";
         setCustomerId(id);
         setAccess("ready");
-        // Open the chat straight away, on a fresh tap of the link and on a reload alike (e.g. coming
-        // back from a UPI app). The backend returns the customer's unfinished conversation with its
-        // transcript, or "Feedback submitted" if they finished it, so this can't open a second one.
+
         await handleStart(id, session.entryCode);
       } catch (err) {
         if (isLinkExpired(err)) {
           setAccess("expired");
           return;
         }
-        // Finished before: the link and a reload both end here, without asking for the number.
+
         if (isChatCompleted(err)) {
           setAccess("completed");
           return;
@@ -174,9 +162,7 @@ export default function Home() {
           setAccess("inUse");
           return;
         }
-        // An unreadable answer is not a refusal. From a link the start may not have happened, so it can
-        // only be tried again (the link is still in the address bar); from the browser's own session the
-        // number is asked for, which also gets the chat opened again.
+
         if (isUnreadableAnswer(err)) {
           setError(err instanceof ApiError ? err.message : null);
           setAccess(hasLink ? "failed" : "needsPhone");
@@ -186,12 +172,10 @@ export default function Home() {
         setAccess("blocked");
       }
     })();
-    // handleStart only uses state setters, which are stable, so running this once is correct.
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // A finished chat left open in a tab: coming back to it later (switching back to the tab or app, or
-  // the browser restoring the page from memory) shows "Feedback submitted" instead of the old chat.
   useEffect(() => {
     if (status !== "COMPLETED") return;
     function showFeedbackSubmitted() {
@@ -219,7 +203,6 @@ export default function Home() {
     };
   }, [status]);
 
-  // The link's time window is over: whatever was on screen goes, and nothing can be retried.
   function showExpired() {
     setMessages([]);
     setSessionId(null);
@@ -231,7 +214,6 @@ export default function Home() {
     setAccess("expired");
   }
 
-  // A chat that was finished (or is found finished) while one is on screen: it goes, "Feedback submitted" stays.
   function showCompleted() {
     setMessages([]);
     setSessionId(null);
@@ -243,9 +225,6 @@ export default function Home() {
     setAccess("completed");
   }
 
-  // A reply got an unreadable answer, so it is not known whether the backend took it. Opening the
-  // conversation again returns it as it stands (transcript and buttons), so whatever happened shows and
-  // nothing is sent twice.
   async function resyncConversation() {
     try {
       applyResponse(await startConversation(customerId, entryCode));
@@ -259,7 +238,7 @@ export default function Home() {
         showExpired();
         return;
       }
-      // Nothing to resend here: if the reply was lost, the customer taps it again after the number.
+
       if (isTokenError(err)) {
         await askForNumberAgain();
         return;
@@ -268,8 +247,6 @@ export default function Home() {
     }
   }
 
-  // The chat token runs out after a few idle minutes, so the number is asked for again. But if the whole
-  // link window is over as well there is nothing to confirm: say the link is expired instead.
   async function askForNumberAgain() {
     try {
       await getChatSession();
@@ -294,12 +271,12 @@ export default function Home() {
       const id = session.customerId ?? "";
       setCustomerId(id);
       setAccess("ready");
-      // Asked again mid-chat, or the chat is already open: nothing to celebrate, carry on quietly.
+
       const celebrate = pendingReply === null && !hasStarted;
       const minimumShown = celebrate ? new Promise((resolve) => setTimeout(resolve, ALL_SET_MS)) : null;
       if (celebrate) setShowAllSet(true);
       if (pendingReply !== null) {
-        // The customer was asked again mid-chat: carry on with the tap that triggered it.
+
         const raw = pendingReply;
         setPendingReply(null);
         await sendReply(raw, "", false);
@@ -316,8 +293,7 @@ export default function Home() {
         showCompleted();
         return;
       }
-      // An expired or locked session can't be retried from here; a mismatch, a malformed number or an
-      // unreadable answer can.
+
       if (
         err instanceof ApiError &&
         err.code !== "PHONE_MISMATCH" &&
@@ -345,7 +321,7 @@ export default function Home() {
       const response = await startConversation(id, entry, restart);
       applyResponse(response);
     } catch (err) {
-      // Finished before: nothing to retry, just tell them (not an error banner).
+
       if (err instanceof ApiError && err.code === "CHAT_COMPLETED") {
         setAccess("completed");
         return;
@@ -354,12 +330,12 @@ export default function Home() {
         showExpired();
         return;
       }
-      // The chat token ran out (or is missing): ask for the number again.
+
       if (isTokenError(err)) {
         await askForNumberAgain();
         return;
       }
-      // An unreadable answer: no "Start chat" without the number. Confirming it opens the chat again.
+
       if (isUnreadableAnswer(err)) {
         setError(err instanceof ApiError ? err.message : null);
         setAccess("needsPhone");
@@ -371,7 +347,6 @@ export default function Home() {
     }
   }
 
-  // showBubble is false when re-sending a reply whose bubble is already on screen.
   async function sendReply(rawInput: string, displayText: string, showBubble = true) {
     if (!sessionId) return;
     if (showBubble) {
@@ -395,18 +370,18 @@ export default function Home() {
         showCompleted();
         return;
       }
-      // The backend isn't waiting for an answer (e.g. the chat moved on in another tab): read it back as it stands.
+
       if (err instanceof ApiError && err.code === "CHAT_NOT_ACTIVE") {
         await resyncConversation();
         return;
       }
-      // The chat token ran out: ask for the number again, then send this reply.
+
       if (isTokenError(err)) {
         setPendingReply(rawInput);
         await askForNumberAgain();
         return;
       }
-      // An unreadable answer: keep the chat on screen and read it back from the backend.
+
       if (isUnreadableAnswer(err)) {
         await resyncConversation();
         return;
@@ -425,7 +400,7 @@ export default function Home() {
     setError(null);
     setPaySearch(null);
     setPendingReply(null);
-    // Only a backend started with chat.allow-restart=true honours `restart`; otherwise a finished chat stays finished.
+
     void handleStart(customerId, entryCode, true);
   }
 
@@ -434,13 +409,9 @@ export default function Home() {
   }
 
   function handleSelectOption(option: OptionResponse) {
-    // The backend matches replies literally for YES/NO, or by plain 1-based index for the
-    // generic "OPTION" event code (see WorkflowEngine.matchReply) - eventCode alone is no
-    // longer enough to identify which option was picked.
+
     const rawInput = option.eventCode === "OPTION" ? String(option.optionIndex) : option.eventCode;
-    // Once answered, the question's card keeps all its options: the chosen one highlighted, the others disabled.
-    // The exception is the button option's own answer (Add Money): that button stays enabled, so a customer who
-    // comes back from paying can tap it again.
+
     const keptActive = parseOption(option.optionLabel).kind === "button";
     const kept = options;
     const chosenKey = optionKey(option);
@@ -469,37 +440,34 @@ export default function Home() {
       {!hasStarted && access === "needsPhone" ? (
         <PhoneGate onSubmit={handleVerify} disabled={isLoading} />
       ) : !hasStarted ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 bg-wa-chat px-6 text-center">
-          <p className="max-w-xs rounded-lg bg-wa-in px-4 py-2 text-[13px] text-wa-meta shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-6 text-center">
+          <p className="max-w-sm rounded-2xl bg-white/90 px-5 py-4 text-[15px] leading-6 text-wa-text shadow-[0_2px_12px_rgba(15,27,45,0.06)]">
             {accessMessage(access, isLoading)}
           </p>
           {access === "failed" && (
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="rounded-full bg-wa-accent px-8 py-2.5 text-sm font-medium text-white transition-opacity hover:brightness-95"
+              className="rounded-xl bg-wa-action px-8 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-wa-action-hover"
             >
               Try again
             </button>
           )}
-          {/* Only a fallback for when opening the chat automatically failed; while it is loading there
-              is just the "Opening your chat…" line, so the button doesn't flash up. */}
           {access === "ready" && !isLoading && (
             <button
               type="button"
               onClick={() => handleStart()}
-              className="rounded-full bg-wa-accent px-8 py-2.5 text-sm font-medium text-white transition-opacity hover:brightness-95"
+              className="rounded-xl bg-wa-action px-8 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-wa-action-hover"
             >
               Start chat
             </button>
           )}
-          {/* Testing aid, like the restart footer: lets a finished chat be reopened where the backend allows it. */}
           {SHOW_RESTART_FOOTER && access === "completed" && customerId && (
             <button
               type="button"
               onClick={handleRestart}
               disabled={isLoading}
-              className="rounded-full bg-wa-accent px-5 py-2 text-sm font-medium text-white transition-opacity hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-xl bg-wa-action px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-wa-action-hover disabled:cursor-not-allowed disabled:opacity-50"
             >
               Start a new conversation
             </button>
@@ -516,13 +484,13 @@ export default function Home() {
       )}
 
       {SHOW_RESTART_FOOTER && hasStarted && status && (DEMO_MODE || status !== "ACTIVE") && (
-        <div className="flex flex-col items-center gap-2 bg-wa-bar px-4 py-3">
-          {status !== "ACTIVE" && <p className="text-[13px] text-wa-meta">{STATUS_LABEL[status]}</p>}
+        <div className="flex flex-col items-center gap-2 px-5 py-3">
+          {status !== "ACTIVE" && <p className="text-sm text-wa-meta">{STATUS_LABEL[status]}</p>}
           <button
             type="button"
             onClick={handleRestart}
             disabled={isLoading}
-            className="rounded-full bg-wa-accent px-5 py-2 text-sm font-medium text-white transition-opacity hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-xl bg-wa-action px-6 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-wa-action-hover disabled:cursor-not-allowed disabled:opacity-50"
           >
             {status === "ACTIVE" ? "Restart" : "Start a new conversation"}
           </button>
@@ -531,14 +499,12 @@ export default function Home() {
 
       {paySearch !== null && <UpiPaySheet search={paySearch} onClose={() => setPaySearch(null)} />}
 
-      {/* The chat token ran out while a chat is on screen: ask for the number over it. The chat stays
-          mounted underneath, and the tap that triggered this is sent once the number is confirmed. */}
       {hasStarted && access === "needsPhone" && (
         <div className="absolute inset-0 z-40 flex flex-col app-bg">
           <PhoneGate onSubmit={handleVerify} disabled={isLoading} />
           {error && (
-            <div className="bg-wa-bar px-4 pb-2 pt-2">
-              <div className="rounded-lg bg-red-100 px-3 py-2 text-[13px] text-red-800">
+            <div className="px-5 pb-3">
+              <div role="alert" className={ERROR_BANNER}>
                 {error}
               </div>
             </div>
@@ -547,8 +513,8 @@ export default function Home() {
       )}
 
       {error && (
-        <div className="bg-wa-bar px-4 pb-2">
-          <div className="rounded-lg bg-red-100 px-3 py-2 text-[13px] text-red-800">
+        <div className="px-5 pb-3">
+          <div role="alert" className={ERROR_BANNER}>
             {error}
           </div>
         </div>

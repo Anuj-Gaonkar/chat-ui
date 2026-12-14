@@ -1,36 +1,20 @@
 @import "tailwindcss";
 
-/* HDFC palette: white surfaces, HDFC blue (#004C8F) as the accent. This is the only theme; the app does
-   not follow the device's light/dark setting. The header keeps its navy look and the footer its own fill
-   (--color-footer below), whatever the chat area uses.
-   The --wa-* names are historical (the UI started as a WhatsApp look-alike); the values are HDFC's. */
 :root {
   --background: #ffffff;
   --foreground: #0f1b2d;
-  --wa-header: #ffffff;
-  --wa-header-text: #0f1b2d;
-  --wa-chat-bg: transparent;
-  --wa-in-bubble: #f0f3f8;
-  --wa-out-bubble: #dbe8f6;
-  --wa-bar: #ffffff;
-  --wa-input: #f0f3f8;
   --wa-text: #0f1b2d;
   --wa-meta: #5b6b80;
-  --wa-accent: #004c8f;
   --wa-link: #0f3bdc;
-  --wa-tick: #2f8fd8;
-  --wa-divider: #e5e7eb;
-  /* The Add money now button, and the answer options under a question. */
+  
   --wa-action: #0f3bdc;
   --wa-action-hover: #0c31b8;
-  --wa-option: #eef2f8;
   --wa-option-border: #5b78e6;
   --wa-option-selected: #dfe7ff;
-  /* The "Good to know" note bubble: a light blue fill with a light border. */
+  
   --wa-group: #e8eff8;
   --wa-group-border: #c9d6e8;
-  /* Header: solid HDFC blue, so it looks the same whatever sits behind it (a translucent fill took the page's
-     colour and turned grey-blue on white). */
+  
   --header-bg: rgba(255, 255, 255, 0.7);
   --header-border: transparent;
 }
@@ -38,22 +22,11 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-wa-header: var(--wa-header);
-  --color-wa-header-text: var(--wa-header-text);
-  --color-wa-chat: var(--wa-chat-bg);
-  --color-wa-in: var(--wa-in-bubble);
-  --color-wa-out: var(--wa-out-bubble);
-  --color-wa-bar: var(--wa-bar);
-  --color-wa-input: var(--wa-input);
   --color-wa-text: var(--wa-text);
   --color-wa-meta: var(--wa-meta);
-  --color-wa-accent: var(--wa-accent);
   --color-wa-link: var(--wa-link);
-  --color-wa-tick: var(--wa-tick);
-  --color-wa-divider: var(--wa-divider);
   --color-wa-action: var(--wa-action);
   --color-wa-action-hover: var(--wa-action-hover);
-  --color-wa-option: var(--wa-option);
   --color-wa-option-border: var(--wa-option-border);
   --color-wa-option-selected: var(--wa-option-selected);
   --color-wa-group: var(--wa-group);
@@ -61,16 +34,9 @@
   --color-header: var(--header-bg);
   --color-header-border: var(--header-border);
   --blur-header: 48px;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-poppins);
 }
 
-/* The app background from the new design: a pale lavender wash with a blue glow rising from the lower left,
-   and a faint wavy-line texture over the top.
-   public/background.png, when present, is drawn over all of that (cover, anchored at the bottom); until the file
-   is added the request just fails and the gradients show. The path includes next.config.ts's basePath, because
-   Next does not prefix public-file URLs written in CSS. */
 .app-bg {
   background-color: #f1f0fa;
   background-position: center bottom, 0 0, 0 0, 0 0, 0 0;
@@ -84,18 +50,12 @@
     linear-gradient(180deg, #f4f4fb 0%, #e9e6f8 45%, #f6f7fc 100%);
 }
 
-/* Chat area: a plain surface (the old doodle wallpaper is gone). */
-.wa-wallpaper {
-  background-color: var(--wa-chat-bg);
-}
-
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: "Segoe UI", Helvetica, Arial, sans-serif;
 }
 
-/* The badge on the "You're all set" screen pops in. */
 @keyframes all-set-pop {
   from {
     opacity: 0;

@@ -1,7 +1,3 @@
-// The "You're all set" screen, shown for a moment once the customer's number has been confirmed, before the
-// chat opens. It fills the whole screen (no header): a green scalloped badge with a tick, a heading and a line.
-
-// A circle whose edge ripples 12 times, drawn as one closed path.
 const BADGE_PATH = (() => {
   const points: string[] = [];
   const steps = 144;

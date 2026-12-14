@@ -25,10 +25,9 @@ export function MessageList({
   }, [messages.length, options.length, isLoading]);
 
   return (
-    <div className="wa-wallpaper flex-1 space-y-3 overflow-y-auto px-5 py-4">
+    <div className="flex-1 space-y-3 overflow-y-auto px-5 py-4">
       {messages.map((message, i) => {
-        // The question still waiting for an answer shows its live options inside its card. Once answered, the card
-        // keeps them (this browser session only): the chosen one highlighted, the others disabled.
+
         const pending = i === messages.length - 1 && message.role === "bot" && options.length > 0;
         const shown = pending ? options : (message.kept ?? []);
         return (

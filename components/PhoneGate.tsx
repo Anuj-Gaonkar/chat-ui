@@ -2,8 +2,6 @@
 
 import { FormEvent, useState } from "react";
 
-// The mobile-number screen: a large heading and a hint at the top, and the number field as a pill at the
-// bottom, just above the keyboard. The send arrow appears once something is typed.
 export function PhoneGate({
   onSubmit,
   disabled,

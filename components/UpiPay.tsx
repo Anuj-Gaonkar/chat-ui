@@ -2,11 +2,6 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 
-// Hands a payment off to the phone's UPI apps. Payment details come from a query string, e.g.
-//   ?pa=merchant@upi&pn=Sample%20Merchant&am=100.00&tn=Account%20funding&tr=ORD123
-// With no payee (pa + pn) it runs as a plain launcher that just opens the UPI app chooser.
-// Shown two ways: as a sheet over the live chat (UpiPaySheet), and as the standalone /pay page.
-
 interface PayParams {
   pa: string | null;
   pn: string | null;
@@ -18,8 +13,6 @@ interface PayParams {
 
 type Platform = "android" | "ios" | "other";
 
-// iOS app list. pay = scheme + path for a payment, open = bare scheme (launcher mode).
-// Verify each scheme on a real device; apps can change them.
 const IOS_APPS = [
   { name: "Google Pay", pay: "gpay://upi/pay?", open: "gpay://" },
   { name: "PhonePe", pay: "phonepe://pay?", open: "phonepe://" },
@@ -42,8 +35,6 @@ function detectPlatform(): Platform {
   return "other";
 }
 
-// The device never changes while the panel is open, so there is nothing to subscribe to;
-// useSyncExternalStore just gives a hydration-safe way to read it (null on the server).
 const noSubscription = () => () => {};
 
 function parseParams(search: string): PayParams | "invalid" {
@@ -61,7 +52,7 @@ function parseParams(search: string): PayParams | "invalid" {
 }
 
 function buildQuery(d: PayParams) {
-  // encodeURIComponent (not URLSearchParams) so spaces become %20, not "+"
+
   const p: Record<string, string | null> = {
     pa: d.pa,
     pn: d.pn,
@@ -78,14 +69,10 @@ function buildQuery(d: PayParams) {
 }
 
 const BUTTON =
-  "block w-full rounded-xl px-4 py-3.5 text-base font-semibold no-underline transition-opacity hover:brightness-95";
-const PRIMARY = `${BUTTON} bg-wa-accent text-white`;
-const SECONDARY = `${BUTTON} border-[1.5px] border-wa-accent bg-transparent text-wa-accent`;
+  "block w-full rounded-xl px-4 py-3.5 text-center text-[15px] font-semibold no-underline transition-colors";
+const PRIMARY = `${BUTTON} bg-wa-action text-white hover:bg-wa-action-hover`;
+const SECONDARY = `${BUTTON} border border-wa-option-border bg-white/60 text-wa-link hover:bg-wa-option-selected`;
 
-/**
- * The payment card. {@code search} is the query string with the payee details (null until the page
- * has hydrated); {@code returnHint} finishes "After paying, return to ...".
- */
 export function UpiPayPanel({
   search,
   returnHint = "WhatsApp",
@@ -94,7 +81,7 @@ export function UpiPayPanel({
   returnHint?: string;
 }) {
   const platform = useSyncExternalStore<Platform | null>(noSubscription, detectPlatform, () => null);
-  // Set on iOS when a tapped app never took over the page.
+
   const [missingApp, setMissingApp] = useState<string | null>(null);
 
   const parsed = search === null ? null : parseParams(search);
@@ -102,10 +89,9 @@ export function UpiPayPanel({
   const params = parsed === "invalid" ? null : parsed;
   const launcher = !params || !params.pa || !params.pn;
   const query = !params || launcher ? "" : buildQuery(params);
-  // No package specified -> Android shows the app chooser (tray) for UPI apps.
+
   const intentUrl = `intent://pay${query ? `?${query}` : ""}#Intent;scheme=upi;end`;
 
-  // Best-effort auto launch on Android (payment mode only); the button is the fallback.
   useEffect(() => {
     if (platform !== "android" || launcher) return;
     const timer = setTimeout(() => {
@@ -114,8 +100,6 @@ export function UpiPayPanel({
     return () => clearTimeout(timer);
   }, [platform, launcher, intentUrl]);
 
-  // iOS cannot tell us whether an app is installed. We try to open it and, if the page
-  // is not hidden/unloaded within 1.5s, assume the app is missing.
   function tryOpen(name: string, url: string) {
     setMissingApp(null);
     let opened = false;
@@ -152,11 +136,10 @@ export function UpiPayPanel({
   }
 
   return (
-    <div className="w-full max-w-[420px] rounded-2xl bg-wa-in p-6 text-center text-wa-text shadow-[0_4px_24px_rgba(0,0,0,0.08)]">
-      <h1 className="mb-1 text-xl font-semibold">{title}</h1>
+    <div className="w-full max-w-[420px] rounded-2xl bg-white p-6 text-center text-wa-text shadow-[0_4px_24px_rgba(15,27,45,0.12)]">
+      <h1 className="mb-1 font-[family-name:var(--font-heading)] text-xl font-semibold text-[#0b1a6b]">{title}</h1>
       {params && !launcher && (
         <>
-          {/* Rendered as text, never as HTML. */}
           <p className="mb-4 text-wa-meta">Pay to {params.pn}</p>
           {params.am && <div className="mb-5 mt-2 text-3xl font-bold">₹{params.am}</div>}
         </>
@@ -197,7 +180,7 @@ export function UpiPayPanel({
         </p>
       )}
       {note && (
-        <p className={`mt-4 text-sm leading-snug ${invalid ? "text-red-600" : "text-black"}`}>
+        <p className={`mt-4 text-sm leading-snug ${invalid ? "text-red-600" : "text-wa-text"}`}>
           {note}
         </p>
       )}
@@ -205,10 +188,6 @@ export function UpiPayPanel({
   );
 }
 
-/**
- * The payment card as a sheet over the chat. The chat page stays mounted underneath, so closing it
- * (or coming back from a UPI app) leaves the conversation exactly where it was.
- */
 export function UpiPaySheet({ search, onClose }: { search: string; onClose: () => void }) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -231,7 +210,7 @@ export function UpiPaySheet({ search, onClose }: { search: string; onClose: () =
         <button
           type="button"
           onClick={onClose}
-          className="rounded-xl bg-wa-in px-4 py-3 text-base font-medium text-wa-text shadow-[0_4px_24px_rgba(0,0,0,0.08)] hover:brightness-95"
+          className="rounded-xl bg-white px-4 py-3 text-[15px] font-medium text-wa-link shadow-[0_4px_24px_rgba(15,27,45,0.12)] transition-colors hover:bg-wa-option-selected"
         >
           Back to chat
         </button>

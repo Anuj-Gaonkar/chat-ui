@@ -6,25 +6,12 @@ import { RichText } from "@/components/RichText";
 import { OptionResponse } from "@/lib/api";
 import { parseOption } from "@/lib/optionTag";
 
-// How long the tapped option stays highlighted before the answer is sent: without a pause the options
-// are replaced by the answer so fast that the highlight is never seen.
 const HIGHLIGHT_MS = 300;
 
-// eventCode alone isn't unique - every numbered option on a node shares "OPTION", disambiguated by
-// optionIndex (YES/NO options have no index, so fall back to their label, which is unique since a node
-// has at most one YES and one NO).
 export function optionKey(option: OptionResponse) {
   return `${option.eventCode}-${option.optionIndex ?? option.optionLabel}`;
 }
 
-/** Renders one entry per line, in the order the backend sent them (display order), inside the bot's card.
- * An ordinary option is a full-width outlined button; the tapped one gets a highlighted border and the answer is
- * sent right after (there is no separate submit). An option labelled [[button:Label|url]] is the primary (filled)
- * button that opens its link and, on the first tap, sends the answer; it stays tappable afterwards (later taps only
- * open the link) unless an ordinary option is chosen, which disables it; one labelled [[note:text]] is a block of
- * information that can't be tapped (see lib/optionTag.ts).
- * `frozen` is how an answered question's options stay on screen: the chosen one (`chosenKey`) highlighted, the
- * others disabled. `buttonActive` keeps the button option tappable even then (the answer was the button's own). */
 export function OptionButtons({
   options,
   onSelect,
@@ -45,7 +32,6 @@ export function OptionButtons({
   const [chosen, setChosen] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Nothing is sent after the options have gone.
   useEffect(
     () => () => {
       if (timer.current) clearTimeout(timer.current);
@@ -59,8 +45,6 @@ export function OptionButtons({
     timer.current = setTimeout(() => onSelect(option), HIGHLIGHT_MS);
   }
 
-  // A button option answers on its first tap (its link has just been opened) and stays tappable afterwards:
-  // later taps only open the link again.
   const pressed = useRef(false);
   function press(option: OptionResponse) {
     if (pressed.current) return;
