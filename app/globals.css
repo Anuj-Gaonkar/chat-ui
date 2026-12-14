@@ -1,59 +1,32 @@
 @import "tailwindcss";
 
-/* HDFC palette: white surfaces, HDFC blue (#004C8F) as the accent. This is the only theme; the app does
-   not follow the device's light/dark setting. The header keeps its navy look and the footer its own fill
-   (--color-footer below), whatever the chat area uses.
-   The --wa-* names are historical (the UI started as a WhatsApp look-alike); the values are HDFC's. */
 :root {
   --background: #ffffff;
   --foreground: #0f1b2d;
-  --wa-header: #ffffff;
-  --wa-header-text: #0f1b2d;
-  --wa-chat-bg: #ffffff;
-  --wa-in-bubble: #f0f3f8;
-  --wa-out-bubble: #dbe8f6;
-  --wa-bar: #ffffff;
-  --wa-input: #f0f3f8;
   --wa-text: #0f1b2d;
   --wa-meta: #5b6b80;
-  --wa-accent: #004c8f;
-  --wa-link: #004c8f;
-  --wa-tick: #2f8fd8;
-  --wa-divider: #e5e7eb;
-  /* The Add money now button, and the answer options under a question. */
-  --wa-action: #2e9b3c;
-  --wa-action-hover: #278534;
-  --wa-option: #eef2f8;
-  --wa-option-border: #3d4b61;
-  --wa-option-selected: #e1ecfa;
-  /* The "Good to know" note bubble: a light blue fill with a light border. */
+  --wa-link: #0f3bdc;
+  
+  --wa-action: #0f3bdc;
+  --wa-action-hover: #0c31b8;
+  --wa-option-border: #5b78e6;
+  --wa-option-selected: #dfe7ff;
+  
   --wa-group: #e8eff8;
   --wa-group-border: #c9d6e8;
-  /* Header: solid HDFC blue, so it looks the same whatever sits behind it (a translucent fill took the page's
-     colour and turned grey-blue on white). */
-  --header-bg: #004c8f;
-  --header-border: #003d73;
+  
+  --header-bg: rgba(255, 255, 255, 0.7);
+  --header-border: transparent;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --color-wa-header: var(--wa-header);
-  --color-wa-header-text: var(--wa-header-text);
-  --color-wa-chat: var(--wa-chat-bg);
-  --color-wa-in: var(--wa-in-bubble);
-  --color-wa-out: var(--wa-out-bubble);
-  --color-wa-bar: var(--wa-bar);
-  --color-wa-input: var(--wa-input);
   --color-wa-text: var(--wa-text);
   --color-wa-meta: var(--wa-meta);
-  --color-wa-accent: var(--wa-accent);
   --color-wa-link: var(--wa-link);
-  --color-wa-tick: var(--wa-tick);
-  --color-wa-divider: var(--wa-divider);
   --color-wa-action: var(--wa-action);
   --color-wa-action-hover: var(--wa-action-hover);
-  --color-wa-option: var(--wa-option);
   --color-wa-option-border: var(--wa-option-border);
   --color-wa-option-selected: var(--wa-option-selected);
   --color-wa-group: var(--wa-group);
@@ -61,42 +34,43 @@
   --color-header: var(--header-bg);
   --color-header-border: var(--header-border);
   --blur-header: 48px;
-  /* Footer fill: design system "Bg 900". */
-  --color-footer: #08173a;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-heading: var(--font-poppins);
 }
 
-/* Chat area: a plain surface (the old doodle wallpaper is gone). */
-.wa-wallpaper {
-  background-color: var(--wa-chat-bg);
-}
-
-/* Bubble tails: the small notch on the first bubble of a run. */
-.wa-tail-in::before,
-.wa-tail-out::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 8px;
-  height: 13px;
-}
-.wa-tail-in::before {
-  left: -8px;
-  background: var(--wa-in-bubble);
-  clip-path: polygon(100% 0, 0 0, 100% 100%);
-}
-.wa-tail-in.wa-bg-white::before {
-  background: #ffffff;
-}
-.wa-tail-out::before {
-  right: -8px;
-  background: var(--wa-out-bubble);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
+.app-bg {
+  background-color: #f1f0fa;
+  background-position: center bottom, 0 0, 0 0, 0 0, 0 0;
+  background-size: cover, auto, auto, auto, auto;
+  background-repeat: no-repeat, repeat, no-repeat, no-repeat, no-repeat;
+  background-image:
+    url("/dp/webchat/background.png"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='16' viewBox='0 0 48 16'%3E%3Cpath d='M0 8 Q12 0 24 8 T48 8' fill='none' stroke='%23ffffff' stroke-opacity='0.35' stroke-width='1'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse 85% 38% at 18% 78%, rgba(33, 150, 255, 0.85) 0%, rgba(33, 150, 255, 0.35) 55%, rgba(33, 150, 255, 0) 100%),
+    radial-gradient(ellipse 70% 40% at 85% 55%, rgba(170, 150, 245, 0.55) 0%, rgba(170, 150, 245, 0) 100%),
+    linear-gradient(180deg, #f4f4fb 0%, #e9e6f8 45%, #f6f7fc 100%);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: "Segoe UI", Helvetica, Arial, sans-serif;
+}
+
+@keyframes all-set-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.all-set-badge {
+  animation: all-set-pop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .all-set-badge {
+    animation: none;
+  }
 }
