@@ -41,8 +41,11 @@ const STATUS_LABEL: Record<Exclude<SessionStatus, "ACTIVE">, string> = {
   ERROR: "Conversation ended due to an error.",
 };
 
+// Demo mode (build-time, testing only): the chat can be restarted at any point, also in a deployed build. The
+// backend needs chat.allow-restart=true, or it ignores the restart.
+const DEMO_MODE = process.env.NEXT_PUBLIC_CHAT_DEMO_MODE === "true";
 // The "start a new conversation" footer is a testing aid; production customers don't get it.
-const SHOW_RESTART_FOOTER = process.env.NODE_ENV !== "production";
+const SHOW_RESTART_FOOTER = DEMO_MODE || process.env.NODE_ENV !== "production";
 
 export default function Home() {
   const [access, setAccess] = useState<Access>("checking");
@@ -407,6 +410,8 @@ export default function Home() {
     setStatus(null);
     setOptions([]);
     setError(null);
+    setPaySearch(null);
+    setPendingReply(null);
     // Only a backend started with chat.allow-restart=true honours `restart`; otherwise a finished chat stays finished.
     void handleStart(customerId, entryCode, true);
   }
@@ -490,16 +495,16 @@ export default function Home() {
         />
       )}
 
-      {SHOW_RESTART_FOOTER && hasStarted && !isActive && status && (
+      {SHOW_RESTART_FOOTER && hasStarted && status && (DEMO_MODE || status !== "ACTIVE") && (
         <div className="flex flex-col items-center gap-2 bg-wa-bar px-4 py-3">
-          <p className="text-[13px] text-wa-meta">{STATUS_LABEL[status]}</p>
+          {status !== "ACTIVE" && <p className="text-[13px] text-wa-meta">{STATUS_LABEL[status]}</p>}
           <button
             type="button"
             onClick={handleRestart}
             disabled={isLoading}
             className="rounded-full bg-wa-accent px-5 py-2 text-sm font-medium text-white transition-opacity hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50"
           >
-            Start a new conversation
+            {status === "ACTIVE" ? "Restart" : "Start a new conversation"}
           </button>
         </div>
       )}
