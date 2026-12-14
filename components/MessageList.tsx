@@ -4,12 +4,6 @@ import { useEffect, useRef } from "react";
 import { OptionResponse } from "@/lib/api";
 import { ChatMessage, MessageBubble } from "./MessageBubble";
 import { OptionButtons } from "./OptionButtons";
-import { parseOption } from "@/lib/optionTag";
-
-// A button or note option goes inside the question's master bubble; an ordinary option goes under it.
-function isExtra(option: OptionResponse) {
-  return parseOption(option.optionLabel).kind !== "plain";
-}
 
 export function MessageList({
   messages,
@@ -31,55 +25,32 @@ export function MessageList({
   }, [messages.length, options.length, isLoading]);
 
   return (
-    <div className="wa-wallpaper flex-1 space-y-0.5 overflow-y-auto px-3 py-3 sm:px-6">
-      {messages.length > 0 && (
-        <div className="flex justify-center pb-2">
-          <span className="rounded-lg bg-wa-in px-3 py-1 text-[12.5px] uppercase text-wa-meta shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
-            Today
-          </span>
-        </div>
-      )}
+    <div className="wa-wallpaper flex-1 space-y-3 overflow-y-auto px-5 py-4">
       {messages.map((message, i) => {
-        // WhatsApp draws the bubble "tail" only on the first bubble of a run from one sender.
-        const showTail = i === 0 || messages[i - 1].role !== message.role;
-        // A question's button and note options sit right under its bubble (the ordinary options go under them).
-        // While the question is pending they come from `options`; once it is answered they were kept on the message.
+        // The question still waiting for an answer shows its live options inside its card. Once answered, the card
+        // keeps them (this browser session only): the chosen one highlighted, the others disabled.
         const pending = i === messages.length - 1 && message.role === "bot" && options.length > 0;
-        const extras = pending ? options.filter(isExtra) : (message.kept ?? []);
+        const shown = pending ? options : (message.kept ?? []);
         return (
-          <div key={message.id} className={showTail && i > 0 ? "pt-2" : undefined}>
-            <MessageBubble message={message} showTail={showTail} onOpenPay={onOpenPay} white={i === 0} />
-            {extras.length > 0 && (
-              <div className="pt-1">
-                <OptionButtons
-                  options={extras}
-                  onSelect={pending ? onSelectOption : () => {}}
-                  onOpenPay={onOpenPay}
-                  disabled={pending && isLoading}
-                  frozen={!pending && !message.keptActive}
-                />
-              </div>
+          <MessageBubble key={message.id} message={message} onOpenPay={onOpenPay}>
+            {shown.length > 0 && (
+              <OptionButtons
+                options={shown}
+                onSelect={pending ? onSelectOption : () => {}}
+                onOpenPay={onOpenPay}
+                disabled={pending && isLoading}
+                frozen={!pending}
+                chosenKey={message.chosenKey}
+                buttonActive={message.keptActive}
+              />
             )}
-          </div>
+          </MessageBubble>
         );
       })}
 
-      {/* The ordinary options of the current question sit directly under the message that asked it,
-          one per line in display order - not pinned in a separate bar at the bottom. */}
-      {options.some((option) => !isExtra(option)) && (
-        <div className="pt-1">
-          <OptionButtons
-            options={options.filter((option) => !isExtra(option))}
-            onSelect={onSelectOption}
-            onOpenPay={onOpenPay}
-            disabled={isLoading}
-          />
-        </div>
-      )}
-
       {isLoading && (
-        <div className="flex justify-start pt-2">
-          <div className="flex items-center gap-1 rounded-lg rounded-tl-none bg-wa-in px-3 py-3 shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]">
+        <div className="flex justify-start">
+          <div className="flex items-center gap-1 rounded-2xl bg-white/90 px-4 py-3.5 shadow-[0_2px_12px_rgba(15,27,45,0.06)]">
             <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-wa-meta [animation-delay:-0.3s]" />
             <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-wa-meta [animation-delay:-0.15s]" />
             <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-wa-meta" />

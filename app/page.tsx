@@ -10,6 +10,7 @@ import { MessageList } from "@/components/MessageList";
 import { PhoneGate } from "@/components/PhoneGate";
 import { stripButtonTokens } from "@/lib/buttonToken";
 import { type Access, GENERIC, accessMessage } from "@/lib/messages";
+import { optionKey } from "@/components/OptionButtons";
 import { optionDisplayText, parseOption } from "@/lib/optionTag";
 import {
   ApiError,
@@ -437,20 +438,19 @@ export default function Home() {
     // generic "OPTION" event code (see WorkflowEngine.matchReply) - eventCode alone is no
     // longer enough to identify which option was picked.
     const rawInput = option.eventCode === "OPTION" ? String(option.optionIndex) : option.eventCode;
-    // Once answered, the question keeps its button and note options in its master bubble; the ordinary ones go.
-    // After an ordinary answer the button is greyed; after the button's own answer (Add Money) it stays enabled,
-    // so a customer who comes back from paying can tap it again.
-    const kept = options.filter((o) => parseOption(o.optionLabel).kind !== "plain");
+    // Once answered, the question's card keeps all its options: the chosen one highlighted, the others disabled.
+    // The exception is the button option's own answer (Add Money): that button stays enabled, so a customer who
+    // comes back from paying can tap it again.
     const keptActive = parseOption(option.optionLabel).kind === "button";
-    if (kept.length > 0) {
-      setMessages((prev) => {
-        let last = -1;
-        prev.forEach((m, i) => {
-          if (m.role === "bot") last = i;
-        });
-        return last < 0 ? prev : prev.map((m, i) => (i === last ? { ...m, kept, keptActive } : m));
+    const kept = options;
+    const chosenKey = optionKey(option);
+    setMessages((prev) => {
+      let last = -1;
+      prev.forEach((m, i) => {
+        if (m.role === "bot") last = i;
       });
-    }
+      return last < 0 ? prev : prev.map((m, i) => (i === last ? { ...m, kept, chosenKey, keptActive } : m));
+    });
     void sendReply(rawInput, optionDisplayText(option.optionLabel));
   }
 

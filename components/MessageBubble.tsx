@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { RichText, stripInlineLinks } from "@/components/RichText";
 import { logPayOpened, type ChatButton, type OptionResponse } from "@/lib/api";
 import { parseSegments, stripButtonTokens, type Segment } from "@/lib/buttonToken";
@@ -10,10 +11,13 @@ export interface ChatMessage {
   time: string;
   /** A button the backend attached to this message, if any. */
   button?: ChatButton | null;
-  /** The button and note options of the question this bubble asked, kept under it, greyed, once it is answered
-   * (the ordinary options are dropped). Only set in this browser session; a reloaded chat doesn't have them. */
+  /** The options of the question this bubble asked, kept in its card once it is answered: the chosen one
+   * highlighted, the others disabled. Only set in this browser session; a reloaded chat doesn't have them (the
+   * customer's reply bubble shows what was chosen). */
   kept?: OptionResponse[];
-  /** The answer was the button option's own, so the kept button stays enabled (otherwise it is greyed). */
+  /** Which of the kept options was chosen (its optionKey). */
+  chosenKey?: string;
+  /** The answer was the button option's own, so the kept button stays enabled (otherwise it is disabled). */
   keptActive?: boolean;
 }
 
@@ -51,38 +55,7 @@ function buildPaySearch() {
 const PAY_SEARCH = buildPaySearch();
 
 const BUTTON_CLASS =
-  "flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-wa-action px-4 py-2.5 text-[14.2px] font-semibold text-white transition-colors hover:bg-wa-action-hover";
-
-const CARD_ICON = (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    className="h-5 w-5"
-    aria-hidden="true"
-  >
-    <rect x="3" y="5" width="18" height="14" rx="2" />
-    <path d="M3 10h18M7 15h2" />
-  </svg>
-);
-
-const LINK_ICON = (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className="h-5 w-5"
-    aria-hidden="true"
-  >
-    <path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5" />
-  </svg>
-);
+  "flex w-full cursor-pointer items-center justify-center rounded-xl bg-wa-action px-4 py-3 text-[15px] font-semibold text-white transition-colors hover:bg-wa-action-hover";
 
 // What the bubble's button does: "/pay" opens chat-ui's UPI payment sheet over the chat, an https URL
 // opens in a new tab. Anything else is ignored, so a bad value in the database can't become a clickable link.
@@ -111,7 +84,6 @@ export function ActionButton({
           }}
           className={`${BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:bg-wa-action`}
         >
-          {CARD_ICON}
           {button.label}
         </button>
       </div>
@@ -128,7 +100,6 @@ export function ActionButton({
         aria-disabled={disabled || undefined}
         className={`${BUTTON_CLASS}${disabled ? " pointer-events-none opacity-60" : ""}`}
       >
-        {LINK_ICON}
         {button.label}
       </a>
     </div>
@@ -141,16 +112,14 @@ const LEGACY_FUND_BUTTON: ChatButton = { label: "Fund your account", url: "/pay"
 
 export function MessageBubble({
   message,
-  showTail,
   onOpenPay,
-  white = false,
+  children,
 }: {
   message: ChatMessage;
-  showTail: boolean;
   /** Opens the payment sheet; `search` is the query string with the payee details. */
   onOpenPay: (search: string) => void;
-  /** A bot bubble drawn with a white background (the chat's first message). */
-  white?: boolean;
+  /** Drawn at the bottom of a bot card: the question's answer options. */
+  children?: ReactNode;
 }) {
   const isBot = message.role === "bot";
   // A bot text may hold inline buttons ([[button:Label|url]]) that are drawn where they stand; the customer's
@@ -168,11 +137,11 @@ export function MessageBubble({
   return (
     <div className={`flex ${isBot ? "justify-start" : "justify-end"}`}>
       <div
-        className={`relative max-w-[85%] break-words rounded-lg px-2.5 py-1.5 text-[14.2px] leading-[19px] text-wa-text sm:max-w-[75%] ${
-          isBot && white
-            ? "wa-bg-white bg-white"
-            : `shadow-[0_1px_0.5px_rgba(11,20,26,0.13)] ${isBot ? "bg-wa-in" : "bg-wa-out"}`
-        } ${showTail ? (isBot ? "rounded-tl-none wa-tail-in" : "rounded-tr-none wa-tail-out") : ""}`}
+        className={`break-words text-[15px] leading-6 ${
+          isBot
+            ? "w-full max-w-[92%] rounded-2xl bg-white/90 px-4 py-4 text-wa-text shadow-[0_2px_12px_rgba(15,27,45,0.06)] sm:max-w-[80%]"
+            : "max-w-[85%] rounded-2xl rounded-br-md bg-gradient-to-r from-[#3f6df2] to-[#8b63f0] px-4 py-2.5 text-white sm:max-w-[70%]"
+        }`}
       >
         {segments.map((segment, index) =>
           segment.kind === "button" ? (
@@ -188,6 +157,7 @@ export function MessageBubble({
           )
         )}
         {button && <ActionButton button={button} onOpenPay={onOpenPay} />}
+        {children}
       </div>
     </div>
   );

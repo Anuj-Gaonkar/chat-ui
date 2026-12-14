@@ -20,25 +20,30 @@ export function ChatInput({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-2 bg-wa-bar px-3 py-2">
-      <input
-        type="text"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        disabled={disabled}
-        placeholder="Type a message"
-        className="flex-1 rounded-full bg-wa-input px-4 py-2.5 text-[15px] text-wa-text outline-none placeholder:text-wa-meta disabled:opacity-50"
-      />
-      <button
-        type="submit"
-        disabled={disabled || !value.trim()}
-        aria-label="Send"
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-wa-accent text-white transition-opacity disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden>
-          <path d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12.6 2-12.6 2z" />
-        </svg>
-      </button>
+    <form onSubmit={handleSubmit} className="px-5 pb-4 pt-2">
+      <div className="flex items-center gap-3 rounded-full bg-white/80 px-5 py-3.5 shadow-[0_2px_12px_rgba(15,27,45,0.08)] backdrop-blur-sm">
+        <input
+          type="text"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          disabled={disabled}
+          aria-label="Message"
+          placeholder="Type a message"
+          className="min-w-0 flex-1 bg-transparent text-[15px] text-[#0b1a6b] outline-none placeholder:text-[#5a67b3] disabled:opacity-50"
+        />
+        {value.trim() && (
+          <button
+            type="submit"
+            disabled={disabled}
+            aria-label="Send"
+            className="flex h-8 w-8 shrink-0 items-center justify-center text-[#1a47e0] transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden>
+              <path d="M2.5 11.2 20.8 3.3c.8-.3 1.5.4 1.2 1.2l-7.9 18.3c-.4.9-1.7.8-1.9-.2l-1.5-7-7-1.5c-1-.2-1.1-1.5-.2-1.9Z" />
+            </svg>
+          </button>
+        )}
+      </div>
     </form>
   );
 }

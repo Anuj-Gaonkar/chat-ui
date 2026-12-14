@@ -13,48 +13,34 @@ const HIGHLIGHT_MS = 300;
 // eventCode alone isn't unique - every numbered option on a node shares "OPTION", disambiguated by
 // optionIndex (YES/NO options have no index, so fall back to their label, which is unique since a node
 // has at most one YES and one NO).
-function optionKey(option: OptionResponse) {
+export function optionKey(option: OptionResponse) {
   return `${option.eventCode}-${option.optionIndex ?? option.optionLabel}`;
 }
 
-// The small curved reply arrow shown before an ordinary option's label. It takes the button's text colour.
-function ReplyIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-      className={className}
-    >
-      <path d="M20 17v-2a4 4 0 0 0-4-4H5" />
-      <path d="m9 15-4-4 4-4" />
-    </svg>
-  );
-}
-
-/** Renders one entry per line, in the order the backend sent them (display order), under the bot message.
- * An ordinary option is a full-width button, a little different in colour from the page; the tapped one gets a
- * highlighted border and the answer is sent right after (there is no separate submit). An option labelled
- * [[button:Label|url]] is a green button that opens its link and, on the first tap, sends the answer; it stays
- * tappable afterwards (later taps only open the link) unless an ordinary option is chosen, which greys it; one labelled
- * [[note:text]] is a bubble of information that can't be tapped (see lib/optionTag.ts).
- * `frozen` is how an answered question's button and note options stay on screen: nothing can be tapped. */
+/** Renders one entry per line, in the order the backend sent them (display order), inside the bot's card.
+ * An ordinary option is a full-width outlined button; the tapped one gets a highlighted border and the answer is
+ * sent right after (there is no separate submit). An option labelled [[button:Label|url]] is the primary (filled)
+ * button that opens its link and, on the first tap, sends the answer; it stays tappable afterwards (later taps only
+ * open the link) unless an ordinary option is chosen, which disables it; one labelled [[note:text]] is a block of
+ * information that can't be tapped (see lib/optionTag.ts).
+ * `frozen` is how an answered question's options stay on screen: the chosen one (`chosenKey`) highlighted, the
+ * others disabled. `buttonActive` keeps the button option tappable even then (the answer was the button's own). */
 export function OptionButtons({
   options,
   onSelect,
   onOpenPay,
   disabled,
   frozen = false,
+  chosenKey,
+  buttonActive = false,
 }: {
   options: OptionResponse[];
   onSelect: (option: OptionResponse) => void;
   onOpenPay: (search: string) => void;
   disabled: boolean;
   frozen?: boolean;
+  chosenKey?: string;
+  buttonActive?: boolean;
 }) {
   const [chosen, setChosen] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -83,7 +69,7 @@ export function OptionButtons({
   }
 
   return (
-    <div className="flex max-w-[85%] flex-col gap-1.5 sm:max-w-[75%]">
+    <div className="mt-4 flex flex-col gap-2.5">
       {options.map((option) => {
         const key = optionKey(option);
         const parsed = parseOption(option.optionLabel);
@@ -91,7 +77,7 @@ export function OptionButtons({
           return (
             <div
               key={key}
-              className="whitespace-pre-wrap break-words rounded-lg border border-wa-group-border bg-wa-group px-2.5 py-1.5 text-[14.2px] leading-[19px] text-wa-text shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]"
+              className="whitespace-pre-wrap break-words rounded-xl border border-wa-group-border bg-wa-group px-3 py-2.5 text-[14.5px] leading-6 text-wa-text"
             >
               <RichText text={parsed.text} />
             </div>
@@ -104,29 +90,26 @@ export function OptionButtons({
                 button={parsed.button}
                 onOpenPay={onOpenPay}
                 onPress={() => press(option)}
-                disabled={frozen || disabled || chosen !== null}
+                disabled={(frozen && !buttonActive) || disabled || chosen !== null}
               />
             </div>
           );
         }
-        const isChosen = key === chosen;
+        const isChosen = key === (chosen ?? chosenKey);
         return (
           <button
             key={key}
             type="button"
-            disabled={disabled || chosen !== null}
+            disabled={frozen || disabled || chosen !== null}
             aria-pressed={isChosen}
             onClick={() => choose(option)}
-            className={`w-full rounded-lg border px-3 py-2.5 text-center text-[14.2px] font-semibold text-wa-link transition-colors disabled:cursor-not-allowed ${
+            className={`w-full rounded-xl border px-3 py-3 text-center text-[14.5px] font-medium text-wa-link transition-colors disabled:cursor-not-allowed ${
               isChosen
-                ? "border-wa-accent bg-wa-option-selected ring-2 ring-wa-accent disabled:opacity-100"
-                : "border-wa-option-border bg-wa-option hover:brightness-95 disabled:opacity-50"
+                ? "border-wa-link bg-wa-option-selected ring-2 ring-wa-link/30 disabled:opacity-100"
+                : "border-wa-option-border bg-white/60 hover:brightness-95 disabled:opacity-45"
             }`}
           >
-            <span className="inline-flex items-center justify-center gap-1.5">
-              <ReplyIcon className="h-4 w-4 shrink-0" />
-              {option.optionLabel}
-            </span>
+            {option.optionLabel}
           </button>
         );
       })}

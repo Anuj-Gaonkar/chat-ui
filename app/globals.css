@@ -17,15 +17,15 @@
   --wa-text: #0f1b2d;
   --wa-meta: #5b6b80;
   --wa-accent: #004c8f;
-  --wa-link: #004c8f;
+  --wa-link: #0f3bdc;
   --wa-tick: #2f8fd8;
   --wa-divider: #e5e7eb;
   /* The Add money now button, and the answer options under a question. */
-  --wa-action: #2e9b3c;
-  --wa-action-hover: #278534;
+  --wa-action: #0f3bdc;
+  --wa-action-hover: #0c31b8;
   --wa-option: #eef2f8;
-  --wa-option-border: #3d4b61;
-  --wa-option-selected: #e1ecfa;
+  --wa-option-border: #5b78e6;
+  --wa-option-selected: #dfe7ff;
   /* The "Good to know" note bubble: a light blue fill with a light border. */
   --wa-group: #e8eff8;
   --wa-group-border: #c9d6e8;
@@ -87,29 +87,6 @@
 /* Chat area: a plain surface (the old doodle wallpaper is gone). */
 .wa-wallpaper {
   background-color: var(--wa-chat-bg);
-}
-
-/* Bubble tails: the small notch on the first bubble of a run. */
-.wa-tail-in::before,
-.wa-tail-out::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  width: 8px;
-  height: 13px;
-}
-.wa-tail-in::before {
-  left: -8px;
-  background: var(--wa-in-bubble);
-  clip-path: polygon(100% 0, 0 0, 100% 100%);
-}
-.wa-tail-in.wa-bg-white::before {
-  background: #ffffff;
-}
-.wa-tail-out::before {
-  right: -8px;
-  background: var(--wa-out-bubble);
-  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 
 body {
