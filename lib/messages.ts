@@ -17,7 +17,8 @@ const MESSAGES = {
   "phone.confirm": "Please confirm your phone number to continue.",
   "phone.verify": "Please verify your phone number to continue.",
   "phone.mismatch": "That phone number doesn't match. Please try again.",
-  "phone.locked": "Too many incorrect attempts. Please try again later.",
+  // The wait must match the backend's chat.lock-duration (CHAT_LOCK_DURATION).
+  "phone.locked": "Too many incorrect attempts. Please try again after 15 minutes.",
   "phone.other_number": "This conversation belongs to a different number.",
 
   // The chat
@@ -75,6 +76,7 @@ const KEY_BY_CODE: Record<string, MessageKey> = {
 // "completed": the customer already finished this chat. "inUse": the link was first opened in another
 // browser, which keeps the number for now. "expired": the link's time window is over, for everyone.
 // "failed": opening the link got an unreadable answer (e.g. a gateway page), so it can only be tried again.
+// "locked": too many wrong phone numbers were typed, so the number is locked for a while.
 export type Access =
   | "checking"
   | "needsPhone"
@@ -83,7 +85,8 @@ export type Access =
   | "completed"
   | "inUse"
   | "expired"
-  | "failed";
+  | "failed"
+  | "locked";
 
 /** What the empty screen says for each state. "ready" and "needsPhone" are decided in accessMessage. */
 const KEY_BY_ACCESS: Record<Exclude<Access, "ready" | "needsPhone">, MessageKey> = {
@@ -93,6 +96,7 @@ const KEY_BY_ACCESS: Record<Exclude<Access, "ready" | "needsPhone">, MessageKey>
   inUse: "link.in_use",
   expired: "link.expired",
   failed: "chat.open_failed",
+  locked: "phone.locked",
 };
 
 /** The line for any failure that has no better wording. */
