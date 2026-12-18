@@ -293,6 +293,11 @@ export default function Home() {
         showCompleted();
         return;
       }
+      if (err instanceof ApiError && err.code === "TOO_MANY_ATTEMPTS" && !hasStarted) {
+        setError(null);
+        setAccess("locked");
+        return;
+      }
 
       if (
         err instanceof ApiError &&
@@ -444,7 +449,7 @@ export default function Home() {
           <p className="max-w-sm rounded-2xl bg-white/90 px-5 py-4 text-[15px] leading-6 text-wa-text shadow-[0_2px_12px_rgba(15,27,45,0.06)]">
             {accessMessage(access, isLoading)}
           </p>
-          {access === "failed" && (
+          {(access === "failed" || access === "locked") && (
             <button
               type="button"
               onClick={() => window.location.reload()}
